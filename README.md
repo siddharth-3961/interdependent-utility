@@ -21,7 +21,7 @@ There is a spectrum of ways to do this. At one end are heavy LLM societies, whic
 
 Suppose person $A$ has the opportunity to take an action. Every person $i$ in society experiences a direct expected utility change $d_i$ (the material or personal effect on their own circumstances) and an overall expected utility change $u_i$ that also includes their concern for everyone else:
 
-$$u_i = d_i + \sum_{j \neq i} w_{ij}\, u_j \quad \Longleftrightarrow \quad u = d + W u$$
+$$u_i = d_i + \sum_{j \neq i} w_{ij} u_j \quad \Longleftrightarrow \quad u = d + W u$$
 
 Here $w_{ij}$ is how much person $i$ cares about person $j$ relative to themselves. Each equation is normalised so that the weight on one's own direct utility is $1$, and $w_{ii} = 0$. Person $A$ takes the action if and only if $u_A > 0$.
 
@@ -32,7 +32,7 @@ $$u = (I - W)^{-1} d = G d = \left(I + W + W^2 + W^3 + \cdots\right) d$$
 A few properties follow from this equation.
 
 ### Indirect care through substitution
-Suppose $A$ cares about $B$, $B$ cares about $C$, and $A$ does not know $C$ at all ($w_{AC} = 0$). Substituting $B$'s equation into $A$'s expresses $A$'s overall utility in terms of direct utilities alone, and $A$ ends up placing a positive weight $w_{AB} w_{BC}$ on $C$'s direct utility. More generally, for a costly action with direct cost $c$ to $A$ and direct benefit $b$ to $B$, $A$ acts whenever $r_{AB}\, b > c$, where $r_{AB} = G_{AB}/G_{AA}$ is the effective care weight. This resembles Hamilton's rule from evolutionary biology, with genetic relatedness replaced by chains of care.
+Suppose $A$ cares about $B$, $B$ cares about $C$, and $A$ does not know $C$ at all ($w_{AC} = 0$). Substituting $B$'s equation into $A$'s expresses $A$'s overall utility in terms of direct utilities alone, and $A$ ends up placing a positive weight $w_{AB} w_{BC}$ on $C$'s direct utility. More generally, for a costly action with direct cost $c$ to $A$ and direct benefit $b$ to $B$, $A$ acts whenever $r_{AB} b > c$, where $r_{AB} = G_{AB}/G_{AA}$ is the effective care weight. This resembles Hamilton's rule from evolutionary biology, with genetic relatedness replaced by chains of care.
 
 ### Convergence, truncation, and the care budget
 Because $u_A$ depends on $u_B$, which depends on $u_C$, and so on, the substitution produces an infinite regress. A natural intuition is that if everyone cares about themselves more than any other individual ($w_{ij} < 1$ for every pair), then long chains of weights shrink toward zero and an $n$-step approximation should be accurate, without "butterfly effects" from the 100th step.
@@ -47,7 +47,7 @@ There is also a probabilistic interpretation, for $W \ge 0$. If each person's ca
 ### Welfare multipliers and the double-counting question
 If we sum overall utilities across society, we get:
 
-$$\sum_i u_i = \sum_j m_j\, d_j$$
+$$\sum_i u_i = \sum_j m_j d_j$$
 
 Each person's direct utility change is scaled by their social multiplier $m_j \ge 1$ (when $W \ge 0$). Standard health metrics like QALYs (Quality-Adjusted Life Years) are the special case $m_j = 1$ for everyone, which ignores spillovers onto family and friends.
 
@@ -57,7 +57,7 @@ Whether $\sum_i u_i$ is a legitimate welfare measure depends on what $u_i$ means
 
 ## 3. Visual Experiments
 
-These are toy models, not calibrated to real-world data. A "policy experiment" here means perturbing a synthetic society to isolate qualitative mechanisms, not making quantitative forecasts.
+This model is not calibrated to real-world data, so a "policy experiment" here means perturbing a synthetic society to isolate qualitative mechanisms, not making quantitative forecasts.
 
 To run all five experiments:
 

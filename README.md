@@ -5,7 +5,7 @@ A set of simulation experiments in Python exploring a network model of interdepe
 The repository includes:
 - `model/network.py`: the core linear network model, social multiplier calculations, and a synthetic layered-society generator.
 - `model/society.py`: a dynamic multi-agent society where caring ties evolve over time through costly helping and reciprocity.
-- `experiments/run_all.py`: five reproducible visual experiments on shock propagation, calibration robustness, QALY vs. network policy trade-offs, emergent cooperation, and polarization.
+- `experiments/run_all.py`: seven reproducible visual experiments on shock propagation, calibration robustness, QALY vs. network policy trade-offs, emergent cooperation, polarization, voting, and motivational crowding out.
 
 ---
 
@@ -59,7 +59,7 @@ Whether $\sum_i u_i$ is a legitimate welfare measure depends on what $u_i$ means
 
 This model is not calibrated to real-world data, so a "policy experiment" here means perturbing a synthetic society to isolate qualitative mechanisms, not making quantitative forecasts.
 
-To run all five experiments:
+To run all seven experiments:
 
 ```bash
 pip install -r requirements.txt
@@ -72,8 +72,11 @@ python -m experiments.run_all
 
 ![The Ripple of a Shock](figures/01_shock_ripple.png)
 
-* What it shows: The left and middle panels hit the same 30-person society with a direct loss ($d = -1$). On the left, the shock falls on an isolated person with no ties. In the middle, it falls on a "quiet partner" whose only connection in society is a well-connected spouse. The right panel breaks the quiet partner's total social loss down by substitution step ($W^k d$). Step $0$ is the person's own direct loss ($1.0$), step $1$ is the spouse's immediate grief, step $2$ is the spouse's friends feeling for the spouse, step $3$ is the rebound back through those friendships, and so on.
-* Why we expect this: Because care is recursive, a person's social multiplier depends on who cares about the people who care about them, not just on their own friend count. Even with a single tie, the quiet partner's loss can spread through the spouse into the wider community and multiply the total impact. The effect then decays geometrically over a few hops because $\alpha < 1$.
+* Setup: We take a 30-person society made of a 28-person community plus two extra individuals: an isolated person with no ties, and a "quiet partner" whose only tie is to the single most connected person in the community (their spouse). We apply an identical direct loss ($d = -1$) to the isolated person (left panel) and then to the quiet partner (middle panel), solving $u = (I - W)^{-1}d$ each time.
+* Reading the figure:
+  * Left and middle panels: Each circle is a person, and grey lines are caring ties. Both the colour (yellow to dark red) and the size of each node show the magnitude of that person's experienced utility loss $\vert{}u_i\vert{}$. The total social loss in the title is $\sum_i \vert{}u_i\vert{}$.
+  * Right panel: Breaks the quiet partner's total social loss down by hop distance $k$ in the series $u = d + Wd + W^2d + \cdots$. The x-axis is the substitution step $k$ ($0$ = the person's own direct loss of $1.0$, $1$ = the spouse's immediate grief, $2$ = the spouse's friends feeling for the spouse, $3$ = the echo rebounding back through those friendships, and so on). The y-axis is the total loss added across all 30 people at step $k$, calculated as $\sum_i \vert{}(W^k d)_i\vert{}$.
+* Why we expect this: Because care is recursive, a person's social multiplier depends on who cares about the people who care about them, not just on their own friend count. Even with a single tie, the quiet partner's loss spreads through the spouse into the wider community and multiplies the total impact. Each successive hop shrinks geometrically toward zero because every person's care budget satisfies $\alpha < 1$.
 
 ---
 
@@ -81,10 +84,11 @@ python -m experiments.run_all
 
 ![Layered Society Robustness](figures/02_layered_robustness.png)
 
-* What it shows: An obvious objection to this model is that we can never measure how much person $i$ cares about person $j$. Instead, `build_layered_society()` builds a synthetic population from concentric layers (households, close friends, and the wider community), where average group sizes and relative weights could in principle be estimated from surveys and behavioural experiments.
-  * Left panel: We scramble every individual tie weight with progressively heavier random noise, keeping the overall care budget $\alpha$ fixed, and measure the Spearman rank correlation with the true multipliers $m$. This is a score from $-1$ to $+1$ that asks whether we still rank people in roughly the same order from lowest to highest spillover. We compare the layered society against a Barabási–Albert network, a "rich-get-richer" graph with a few very large hubs.
-  * Right panel: We hold the network fixed and instead vary the macro care budget $\alpha$, the total fraction of self-concern that people devote to others.
-* Why we expect this: Even under heavy noise on individual ties, rank correlation tends to stay fairly high, especially in hub-heavy networks where the topology dominates. Shifting the aggregate care budget $\alpha$, by contrast, reshapes the whole multiplier distribution. This suggests that getting the macro structure (network shape and average care budget) roughly right may matter more than measuring every individual friendship accurately, though this is only shown here for synthetic networks.
+* Setup: An obvious objection to this model is that we can never measure exact individual weights $w_{ij}$. Instead, `build_layered_society()` builds a 200-person synthetic population from three concentric layers (households of 4, close friends, and wider community ties), where average group sizes and relative weights could in principle be estimated from surveys and behavioural experiments. We compare this layered society against a 200-person Barabási–Albert network, a "rich-get-richer" graph where a few hubs accumulate far more ties than everyone else.
+* Reading the figure:
+  * Left panel: We scramble every existing tie weight by multiplying it by random log-normal noise of strength $\sigma$ (x-axis), while re-normalising each row so everyone's total care budget stays fixed at $\alpha = 0.65$. Bigger $\sigma$ means individual weights are perturbed much more wildly. The y-axis is the Spearman rank correlation between the true social multipliers $m$ and the noisy multipliers, averaged over 15 random trials. Spearman correlation simply ranks all 200 people from lowest to highest $m_j$ in both networks and measures how closely those two orderings match ($1.0$ = identical ranking, $0$ = unrelated).
+  * Right panel: Holds the layered society's ties fixed and instead varies the macro care budget $\alpha$ (the total weight each person puts on others relative to themselves) across $0.30$, $0.60$, and $0.82$. The x-axis is a person's social multiplier $m_j$, and the y-axis is probability density (a normalised histogram whose area equals $1$, so distributions with different spreads can be compared on the same plot).
+* Why we expect this: Even under heavy noise on individual ties, rank correlation tends to stay fairly high, especially in hub-heavy networks where topology dominates. Shifting the aggregate care budget $\alpha$, by contrast, reshapes the entire multiplier distribution. In these synthetic networks, getting the macro structure (network shape and average care budget) roughly right matters more than measuring every individual friendship accurately.
 
 ---
 
@@ -92,10 +96,11 @@ python -m experiments.run_all
 
 ![QALY vs Network Policy](figures/03_qaly_vs_network_policy.png)
 
-* What it shows: Suppose a planner has a budget to fund an intervention for 25% of a society, where each person $j$ has a different direct benefit $d_j$ (e.g. QALYs gained) and a different social multiplier $m_j$.
-  * Left panel: Every person is plotted by direct gain $d_j$ and multiplier $m_j$. Blue squares are people funded only by a standard QALY planner (high direct need, few social ties). Red triangles are people funded only by a pure network planner (moderate direct need, large caring circle).
-  * Right panel: Traces the efficiency–equity frontier as the planner blends in a fairness weight $\lambda \in [0, 1]$, scoring each person by $(1 + \lambda(m_j - 1)) d_j$.
-* Why we expect this: Maximising $\sum m_j d_j$ outright is hard to defend ethically, because it treats socially isolated people ($m_j = 1$) as worth less. Blending in $\lambda$ illustrates the trade-off: it is often possible to capture a good share of the network spillovers while still protecting the most isolated quartile from being systematically deprioritised.
+* Setup: We take a 220-person population (a 200-person layered society plus 20 socially isolated or weakly connected individuals) and assign each person a random direct benefit $d_j$ (for example, QALYs gained from a medical treatment). A planner has enough budget to fund 25% of the population (55 people).
+* Reading the figure:
+  * Left panel: Every dot is one person, plotted by their direct benefit $d_j$ (x-axis) and their social multiplier $m_j$ (y-axis). We compare two funding rules: picking the top 55 people by $d_j$ alone (a standard QALY planner) versus picking the top 55 by $m_j d_j$ (a pure network-welfare planner). Green circles are funded under both rules, blue squares only by the QALY planner (high direct need, few social ties), and red triangles only by the network planner (moderate direct need, large caring circle).
+  * Right panel: Shows the efficiency–equity trade-off as the planner blends the two rules using a weight $\lambda \in [0, 1]$, ranking people by $(1 + \lambda(m_j - 1)) d_j$. Setting $\lambda = 0$ gives the pure QALY rule; setting $\lambda = 1$ gives the pure network rule. For each $\lambda$ (indicated by dot colour), the y-axis plots the total experienced welfare $\sum m_j d_j$ of the 55 funded people, and the x-axis plots the percentage of funded slots that go to the least-connected quartile (the 25% of people with the lowest $m_j$).
+* Why we expect this: Maximising $\sum m_j d_j$ outright is hard to defend ethically, because it treats socially isolated people ($m_j = 1$) as worth less. Tracing the curve in $\lambda$ shows that the trade-off is curved rather than all-or-nothing: an intermediate $\lambda$ can capture a large share of the network spillovers while still protecting the most isolated quartile from being systematically deprioritised.
 
 ---
 
@@ -103,11 +108,12 @@ python -m experiments.run_all
 
 ![Cooperation Phase Diagram](figures/04_cooperation_phase_diagram.png)
 
-* What it shows: `Society` turns the static matrix into a dynamic multi-agent simulation. Each tick, random pairs meet, and agent $i$ helps $j$ at cost $c$ and benefit $b$ if their care weight clears the threshold ($r_{ij}b > c$). Helping triggers local reciprocity ($w_{ji}$ increases), unused ties slowly decay, and every row stays capped at the care budget $\alpha$. The heatmaps sweep a grid of care budgets $\alpha$ and benefit-to-cost ratios $b/c$:
-  * Left (Myopic Care): Agents only care about their friends' direct utility ($u = d + Wd$) and ignore friends-of-friends.
-  * Middle (Recursive Care): Agents use the full model ($u = (I - W)^{-1}d$).
-  * Right (Recursion Surplus): The difference between the two (recursive minus myopic).
-* Why we expect this: When $b/c$ is very low, nobody helps in either world, and when it is very high, direct friendships alone are enough to sustain helping. In the bright middle band, direct care $w_{ij}$ sits just below the threshold, so a myopic society tends to collapse into defection. In the recursive society, indirect chains through mutual friends can push effective care $r_{ij}$ over the line, which starts reciprocity and can sustain cooperation across the society.
+* Setup: `Society` turns the static matrix into a dynamic multi-agent simulation of 24 people connected in a clustered ring (a Watts–Strogatz network). At each time step, 40 random pairs $(i, j)$ are sampled. Person $i$ helps $j$ at direct cost $c = 1$ and direct benefit $b$ if their care weight passes the threshold ($r_{ij} b > c$). Whenever $i$ helps $j$, $j$ reciprocates by increasing $w_{ji}$ slightly; meanwhile all ties decay slightly each step, and every row is capped at the care budget $\alpha$.
+* Reading the figure: Each panel is a 2D heatmap testing a 9×9 grid of two parameters: the benefit-to-cost ratio $b/c$ (x-axis, from $2$ to $9$) and the care budget $\alpha$ (y-axis, from $0.25$ to $0.80$). Colour shows the steady-state cooperation rate—meaning we run the simulation for 30 steps so the network settles, take the fraction of sampled pairs that help each other averaged over the final 10 steps, and average that across 3 random seeds ($0$ = nobody helps, $1$ = everyone helps).
+  * Left (Myopic Care): Decisions use only direct weights $w_{ij}$ ($u = d + Wd$), ignoring friends-of-friends.
+  * Middle (Recursive Care): Decisions use the full effective care weights $r_{ij} = G_{ij}/G_{ii}$ from $u = (I - W)^{-1}d$.
+  * Right (Recursion Surplus): Simply Middle minus Left at every grid point, isolating the extra cooperation created purely by recursive caring.
+* Why we expect this: When $b/c$ is very low, nobody helps in either world; when $b/c$ is very high, direct friendships alone are enough to sustain helping. In the bright middle band, direct care $w_{ij}$ sits just below the helping threshold, so a myopic society collapses into defection. In the recursive society, indirect chains through mutual friends push effective care $r_{ij}$ over the line, sparking reciprocity and sustaining cooperation across the society.
 
 ---
 
@@ -115,10 +121,11 @@ python -m experiments.run_all
 
 ![Polarization and Spite](figures/05_polarization_and_spite.png)
 
-* What it shows: What happens if we relax $w_{ij} \ge 0$ and allow negative weights (spite or political antagonism)? We build two communities of 15 people each. Community A supports a prominent public figure, and each member of Community B holds a small negative weight $-\gamma$ towards that figure.
-  * Left panel: A $+1$ direct gain to the public figure makes Community A happier (blue) and Community B angrier (red), leaving total experienced welfare across society negative.
-  * Right panel: Plots the public figure's social multiplier $m$ as opponent spite $\gamma$ increases, comparing a loosely connected Community B ($\alpha_B = 0.20$) with a tight-knit one ($\alpha_B = 0.70$).
-* Why we expect this: In this model, in-group empathy amplifies out-group spite. When Community B is tight-knit, each opponent doesn't just feel direct annoyance at the figure's win. They also feel worse because their friends in B are annoyed. That internal empathy multiplies B's resentment by roughly $1/(1 - \alpha_B)$, so the public figure's multiplier can drop below $1$ (net negative spillover) and even below $0$ (helping one person makes society as a whole feel worse) at much smaller levels of individual dislike.
+* Setup: Here we relax $w_{ij} \ge 0$ and allow negative weights (spite or political antagonism). We build two communities of 15 people each: Community A supports a prominent public figure (one of its members), while each member of Community B holds a small negative weight $-\gamma$ towards that figure alongside an internal empathy budget $\alpha_B$ shared among their own friends in B.
+* Reading the figure:
+  * Left panel: A network snapshot when $\gamma = 0.10$ and Community B is tight-knit ($\alpha_B = 0.70$). The public figure receives a direct gain $d = +1$, and we solve $u = (I - W)^{-1}d$. Node colour shows each person's experienced utility change $u_i$ (blue = happier, red = angrier) and node size scales with $\vert{}u_i\vert{}$. Dashed red lines are negative ties.
+  * Right panel: Sweeps the individual spite weight $\gamma$ of each opponent (x-axis) and plots the public figure's social multiplier $m$ (y-axis), which equals total net welfare $\sum_i u_i$ from a $+1$ gain to the figure. The two curves compare a loosely connected Community B ($\alpha_B = 0.20$) against a tight-knit one ($\alpha_B = 0.70$). The dotted line at $m = 1$ marks where external spillovers turn net-negative; the dashed line at $m = 0$ marks where helping the figure lowers total experienced welfare across society.
+* Why we expect this: In this model, in-group empathy amplifies out-group spite. When Community B is tight-knit, each opponent does not just feel direct annoyance at the figure's win; they also feel worse because their friends in B are annoyed. That internal empathy multiplies B's collective resentment by roughly $1/(1 - \alpha_B)$, pushing the public figure's multiplier below $1$ and even below $0$ at much smaller levels of individual dislike.
 
 ---
 
@@ -126,10 +133,11 @@ python -m experiments.run_all
 
 ![Voting and the Tyranny of the Majority](figures/06_voting_majority_tyranny.png)
 
-* What it shows: A 40-person society split into a 70% majority and a 30% minority votes on an extractive policy that gives $+1$ to every majority member and inflicts a direct loss of $-h$ on every minority member. Each person votes Yes if and only if $u_i > 0$. Cross-group care weights vary across individuals around a population average (negative means spite, positive means empathy).
-  * Left panel: Heat map of the percentage voting Yes across combinations of average cross-group care and minority harm $h$, with contour lines showing the 50% (simple majority) and 67% (supermajority) passing thresholds.
-  * Right panel: A slice at $h = 2.5$, highlighting the shaded zone where a simple majority passes the extractive policy but a two-thirds supermajority blocks it.
-* Why we expect this: When cross-group care is zero or negative, every member of the majority votes Yes regardless of how severe the harm $h$ is to the minority. Once cross-group care is positive, the most connected majority members flip to No first because they feel the minority's loss indirectly. Because a two-thirds supermajority only requires a small fraction of empathetic majority voters to defect, it blocks exploitation at much lower levels of social cohesion than simple majority rule.
+* Setup: A 40-person society is split into a 70% majority (28 people) and a 30% minority (12 people). They vote on an extractive policy that gives $+1$ to every majority member and inflicts a direct loss of $-h$ on every minority member. Everyone cares about their own group ($\alpha_{\text{in}} = 0.45$), while each individual's total weight on the other group is drawn randomly around a population mean (negative means spite, positive means empathy). Each person votes Yes if and only if $u_i > 0$.
+* Reading the figure:
+  * Left panel: A 2D heatmap sweeping the average cross-group weight (x-axis) against the harm $h$ inflicted on each minority member (y-axis, from $1.0$ to $4.5$). Colour shows the percentage of the 40 people voting Yes, averaged over 12 random draws of individual weights. The solid black and dashed white contour lines trace the exact boundaries where the Yes vote crosses 50% (simple majority) and 67% (two-thirds supermajority).
+  * Right panel: A 1D slice through the heatmap at a fixed minority harm of $h = 2.5$, plotting the Yes vote percentage (y-axis) against average cross-group weight (x-axis). The shaded band between 50% and 66.7% highlights the region where a simple majority passes the extractive policy, but a two-thirds supermajority blocks it.
+* Why we expect this: When cross-group care is zero or negative, every majority member votes Yes no matter how severe the harm $h$ is to the minority (so the Yes share sits flat at 70%). Once cross-group care is positive, the most empathetic majority members flip to No first because they feel the minority's loss indirectly. Because a two-thirds supermajority only requires a few majority voters to defect, it blocks exploitation at much lower levels of cross-group cohesion than simple majority rule.
 
 ---
 
@@ -137,10 +145,13 @@ python -m experiments.run_all
 
 ![Crowding Out and the Daycare Trap](figures/07_crowding_out_daycare_trap.png)
 
-* What it shows: Behavioural economists (including Richard Titmuss and Kenneth Arrow on blood markets, and Uri Gneezy and Aldo Rustichini's famous Israeli daycare study) have noted that introducing a monetary payment or fine can sometimes crowd out intrinsic goodwill. To model this in `Society`, we add an external incentive $p \ge 0$ to the helping decision ($r_{ij}b + p > c$), while assuming that external incentives dilute the goodwill signal of helping: recipient $j$'s reciprocity scales down as $\exp(-k p)$ because the act looks more like a transaction than a favour.
-  * Left panel: Steady-state cooperation as the incentive $p$ increases from $0$ to above the direct cost $c = 1$.
-  * Right panel: A time-series policy shock where a fine or payment is turned on between steps $35$ and $75$, and then removed.
-* Why we expect this: The left panel produces a classic U-shaped curve. At $p = 0$, voluntary reciprocity sustains a healthy level of cooperation. A small incentive ($p \approx 0.4$) is too weak to buy compliance on its own, yet strong enough to erode reciprocity so that caring ties $W$ decay—causing cooperation to fall below the unpaid baseline. A large incentive ($p > c$) buys 100% compliance, but the right panel reveals the hidden cost (hysteresis): while the fine is active, the underlying care network $W$ quietly decays in the background. When the fine is removed at step 75, cooperation does not return to its original level—it collapses.
+* Setup: Behavioural economists (including Richard Titmuss and Kenneth Arrow on blood markets, and Uri Gneezy and Aldo Rustichini's study of late-pickup fines at Israeli daycares) have noted that introducing a monetary payment or fine can sometimes crowd out intrinsic goodwill. To model this in `Society` (24 agents, $c = 1, b = 6.5, \alpha = 0.70$), we add an external incentive $p \ge 0$ to the helping rule ($r_{ij}b + p > c$), while assuming that external incentives dilute the goodwill signal of helping: recipient $j$'s reciprocity scales down as $\exp(-k p)$ (with $k = 6$) because the act looks more like a transaction than a favour.
+* Reading the figure:
+  * Left panel: Plots the external incentive $p$ (x-axis, with a dashed line where $p$ equals the direct cost $c = 1$) against the steady-state cooperation rate (y-axis). Here, steady-state cooperation is the fraction of sampled pairs helping each other averaged over the final 15 steps of a 65-step run, averaged across 10 random seeds. The shaded ribbon is the 95% confidence interval across those 10 seeds (showing how much the result varies due to randomness).
+  * Right panel: A time-series experiment over 115 steps (x-axis: time step; y-axis: cooperation rate at each step, averaged over 12 seeds with 95% confidence bands). All three societies start with $p = 0$. During the grey shaded window (steps 35 to 75), we turn on either no fine (dashed baseline), a small fine ($p = 0.40$), or a large fine ($p = 1.10$), and then remove it at step 75.
+* Why we expect this: The left panel produces a U-shaped curve. At $p = 0$, voluntary reciprocity sustains high cooperation. A small incentive ($p \approx 0.4$) is too weak to buy compliance on its own, yet strong enough to erode reciprocity so caring ties $W$ decay, pushing cooperation below the unpaid baseline. A large incentive ($p > c$) buys 100% compliance, but the right panel shows hysteresis—meaning the system's state depends on its history. While the large fine is active, the underlying care network $W$ quietly decays in the background because helping no longer builds goodwill. When the fine is removed at step 75, cooperation does not bounce back to its old baseline; it collapses.
+
+---
 
 ## 4. Assumptions and Limitations
 

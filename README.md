@@ -122,6 +122,26 @@ python -m experiments.run_all
 
 ---
 
+### VI. Voting and the Tyranny of the Majority (`figures/06_voting_majority_tyranny.png`)
+
+![Voting and the Tyranny of the Majority](figures/06_voting_majority_tyranny.png)
+
+* What it shows: A 40-person society split into a 70% majority and a 30% minority votes on an extractive policy that gives $+1$ to every majority member and inflicts a direct loss of $-h$ on every minority member. Each person votes Yes if and only if $u_i > 0$. Cross-group care weights vary across individuals around a population average (negative means spite, positive means empathy).
+  * Left panel: Heat map of the percentage voting Yes across combinations of average cross-group care and minority harm $h$, with contour lines showing the 50% (simple majority) and 67% (supermajority) passing thresholds.
+  * Right panel: A slice at $h = 2.5$, highlighting the shaded zone where a simple majority passes the extractive policy but a two-thirds supermajority blocks it.
+* Why we expect this: When cross-group care is zero or negative, every member of the majority votes Yes regardless of how severe the harm $h$ is to the minority. Once cross-group care is positive, the most connected majority members flip to No first because they feel the minority's loss indirectly. Because a two-thirds supermajority only requires a small fraction of empathetic majority voters to defect, it blocks exploitation at much lower levels of social cohesion than simple majority rule.
+
+---
+
+### VII. Crowding Out: Fines, Payments, and the Daycare Trap (`figures/07_crowding_out_daycare_trap.png`)
+
+![Crowding Out and the Daycare Trap](figures/07_crowding_out_daycare_trap.png)
+
+* What it shows: Behavioural economists (including Richard Titmuss and Kenneth Arrow on blood markets, and Uri Gneezy and Aldo Rustichini's famous Israeli daycare study) have noted that introducing a monetary payment or fine can sometimes crowd out intrinsic goodwill. To model this in `Society`, we add an external incentive $p \ge 0$ to the helping decision ($r_{ij}b + p > c$), while assuming that external incentives dilute the goodwill signal of helping: recipient $j$'s reciprocity scales down as $\exp(-k p)$ because the act looks more like a transaction than a favour.
+  * Left panel: Steady-state cooperation as the incentive $p$ increases from $0$ to above the direct cost $c = 1$.
+  * Right panel: A time-series policy shock where a fine or payment is turned on between steps $35$ and $75$, and then removed.
+* Why we expect this: The left panel produces a classic U-shaped curve. At $p = 0$, voluntary reciprocity sustains a healthy level of cooperation. A small incentive ($p \approx 0.4$) is too weak to buy compliance on its own, yet strong enough to erode reciprocity so that caring ties $W$ decay—causing cooperation to fall below the unpaid baseline. A large incentive ($p > c$) buys 100% compliance, but the right panel reveals the hidden cost (hysteresis): while the fine is active, the underlying care network $W$ quietly decays in the background. When the fine is removed at step 75, cooperation does not return to its original level—it collapses.
+
 ## 4. Assumptions and Limitations
 
 This model is deliberately simple, which leaves several important gaps:

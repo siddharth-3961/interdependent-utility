@@ -20,6 +20,8 @@ class Society:
         decay: float = 0.01,
         interactions_per_step: int = 60,
         recursive: bool = True,
+        incentive: float = 0.0,
+        crowding_out: float = 0.0,
         seed: int | None = None,
     ) -> None:
         self.W = np.asarray(W_init, dtype=float).copy()
@@ -32,6 +34,8 @@ class Society:
         self.decay = decay
         self.interactions_per_step = interactions_per_step
         self.recursive = recursive
+        self.incentive = incentive
+        self.crowding_out = crowding_out
         self.rng = np.random.default_rng(seed)
         self._enforce_care_budget()
 
@@ -51,9 +55,10 @@ class Society:
         recipients = self.rng.integers(0, self.n - 1, size=self.interactions_per_step)
         recipients += (recipients >= helpers)
 
-        will_help = (R[helpers, recipients] * self.benefit) > self.cost
+        will_help = (R[helpers, recipients] * self.benefit + self.incentive) > self.cost
+        eff_reciprocity = self.reciprocity * float(np.exp(-self.crowding_out * self.incentive))
         for i, j in zip(helpers[will_help], recipients[will_help]):
-            self.W[j, i] += self.reciprocity
+            self.W[j, i] += eff_reciprocity
 
         self.W *= 1.0 - self.decay
         self._enforce_care_budget()
